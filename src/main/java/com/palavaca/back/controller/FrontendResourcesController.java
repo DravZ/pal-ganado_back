@@ -9,6 +9,7 @@ import com.palavaca.back.service.FinanceIntegrationService;
 import com.palavaca.back.service.InvestmentService;
 import com.palavaca.back.service.LotService;
 import com.palavaca.back.service.PaddockCapacityService;
+import com.palavaca.back.service.ResourceAuthorizationService;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -52,6 +53,7 @@ public class FrontendResourcesController {
     private final MovementAnimalRepository movementAnimalRepository;
     private final AlertRepository alertRepository;
     private final HatoAuthorizationService authorization;
+    private final ResourceAuthorizationService resourceAuthorization;
     private final FinanceIntegrationService financeIntegrationService;
     private final InvestmentService investmentService;
     private final LotService lotService;
@@ -158,7 +160,7 @@ public class FrontendResourcesController {
         Treatment treatment = Treatment.builder()
                 .animal(requireAnimal(request.animalId()))
                 .healthRecord(healthRecord)
-                .medication(requireMedication(request.medicationId()))
+                .medication(requireMedication(authentication, request.medicationId()))
                 .startDate(request.startDate())
                 .endDate(request.endDate())
                 .dose(request.dose())
@@ -225,7 +227,7 @@ public class FrontendResourcesController {
         if (animal != null && (animal.getFarm() == null || !farm.getId().equals(animal.getFarm().getId()))) {
             throw new org.springframework.web.server.ResponseStatusException(HttpStatus.FORBIDDEN);
         }
-        Product product = request.productId() == null ? null : requireProduct(request.productId());
+        Product product = request.productId() == null ? null : requireProduct(authentication, request.productId());
         if (product != null && request.quantity() != null) {
             BigDecimal available = product.getCurrentStock() == null ? BigDecimal.ZERO : product.getCurrentStock();
             if (available.compareTo(request.quantity()) < 0) {
@@ -498,11 +500,15 @@ public class FrontendResourcesController {
         return animalRepository.findById(id).orElseThrow(() -> new EntityNotFoundException("Animal no encontrado"));
     }
 
-    private Medication requireMedication(UUID id) {
+    private Medication requireMedication(Authentication authentication, UUID id) {
+        if (id == null) return null;
+        resourceAuthorization.requireMedicationReference(authentication, id);
         return medicationRepository.findById(id).orElseThrow(() -> new EntityNotFoundException("Medicamento no encontrado"));
     }
 
-    private Product requireProduct(UUID id) {
+    private Product requireProduct(Authentication authentication, UUID id) {
+        if (id == null) return null;
+        resourceAuthorization.requireProductReference(authentication, id);
         return productRepository.findById(id).orElseThrow(() -> new EntityNotFoundException("Producto no encontrado"));
     }
 

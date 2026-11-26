@@ -3,6 +3,7 @@ package com.palavaca.back.controller;
 import com.palavaca.back.dto.HealthRecordDTO;
 import com.palavaca.back.service.HatoAuthorizationService;
 import com.palavaca.back.service.HealthRecordService;
+import com.palavaca.back.service.ResourceAuthorizationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -23,6 +24,7 @@ public class HealthRecordController {
 
     private final HealthRecordService healthRecordService;
     private final HatoAuthorizationService authorization;
+    private final ResourceAuthorizationService resourceAuthorization;
 
     @GetMapping
     @Operation(summary = "Obtener historial de salud de un animal")
@@ -47,6 +49,7 @@ public class HealthRecordController {
             Authentication authentication,
             @Valid @RequestBody HealthRecordDTO.CreateRequest request) {
         authorization.requireAnimal(authentication, request.getAnimalId());
+        resourceAuthorization.requireMedicationReference(authentication, request.getMedicationId());
         return ResponseEntity.status(HttpStatus.CREATED).body(healthRecordService.create(request));
     }
 
@@ -58,6 +61,7 @@ public class HealthRecordController {
             @Valid @RequestBody HealthRecordDTO.UpdateRequest request) {
         HealthRecordDTO.Response existing = healthRecordService.findById(id);
         authorization.requireAnimal(authentication, existing.getAnimalId());
+        resourceAuthorization.requireMedicationReference(authentication, request.getMedicationId());
         return ResponseEntity.ok(healthRecordService.update(id, request));
     }
 

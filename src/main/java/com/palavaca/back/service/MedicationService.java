@@ -2,7 +2,9 @@ package com.palavaca.back.service;
 
 import com.palavaca.back.dto.MedicationDTO;
 import com.palavaca.back.model.Medication;
+import com.palavaca.back.model.Organization;
 import com.palavaca.back.repository.MedicationRepository;
+import com.palavaca.back.repository.OrganizationRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -17,24 +19,29 @@ import java.util.UUID;
 public class MedicationService {
 
     private final MedicationRepository medicationRepository;
+    private final OrganizationRepository organizationRepository;
 
     @Transactional(readOnly = true)
-    public List<MedicationDTO.Response> findAll() {
-        return medicationRepository.findByDeletedAtIsNull().stream()
+    public List<MedicationDTO.Response> findAll(UUID organizationId) {
+        return medicationRepository.findVisibleByOrganizationId(organizationId).stream()
                 .map(this::mapToResponse)
                 .toList();
     }
 
     @Transactional(readOnly = true)
-    public MedicationDTO.Response findById(UUID id) {
-        Medication med = medicationRepository.findById(id)
+    public MedicationDTO.Response findById(UUID id, UUID organizationId) {
+        Medication med = medicationRepository.findVisibleByIdAndOrganizationId(id, organizationId)
                 .orElseThrow(() -> new EntityNotFoundException("Medicamento no encontrado con ID: " + id));
         return mapToResponse(med);
     }
 
     @Transactional
-    public MedicationDTO.Response create(MedicationDTO.CreateRequest request) {
+    public MedicationDTO.Response create(MedicationDTO.CreateRequest request, UUID organizationId) {
+        Organization organization = organizationRepository.findById(organizationId)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Organización no encontrada con ID: " + organizationId));
         Medication med = Medication.builder()
+                .organization(organization)
                 .name(request.getName())
                 .activeIngredient(request.getActiveIngredient())
                 .category(request.getCategory())
@@ -80,6 +87,7 @@ public class MedicationService {
     private MedicationDTO.Response mapToResponse(Medication med) {
         return MedicationDTO.Response.builder()
                 .id(med.getId())
+                .organizationId(med.getOrganization() == null ? null : med.getOrganization().getId())
                 .name(med.getName())
                 .activeIngredient(med.getActiveIngredient())
                 .category(med.getCategory())

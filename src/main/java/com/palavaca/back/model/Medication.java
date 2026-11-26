@@ -14,7 +14,8 @@ import java.util.UUID;
 @Entity
 @Table(name = "medications", indexes = {
         @Index(name = "idx_medications_name", columnList = "name"),
-        @Index(name = "idx_medications_category", columnList = "category")
+        @Index(name = "idx_medications_category", columnList = "category"),
+        @Index(name = "idx_medications_organization", columnList = "organization_id")
 })
 @Getter
 @Setter
@@ -27,6 +28,11 @@ public class Medication {
     @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "id", updatable = false, nullable = false)
     private UUID id;
+
+    /** Null en registros legacy creados antes del aislamiento por organización. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "organization_id")
+    private Organization organization;
 
     @NotBlank(message = "El nombre del medicamento es obligatorio")
     @Size(max = 150)
