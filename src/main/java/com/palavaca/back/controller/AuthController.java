@@ -10,6 +10,7 @@ import com.palavaca.back.repository.OrganizationRepository;
 import com.palavaca.back.repository.UserRepository;
 import com.palavaca.back.service.UserService;
 import com.palavaca.back.service.PasswordResetService;
+import com.palavaca.back.service.LoginRateLimitService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -57,6 +58,7 @@ public class AuthController {
     private final UserService userService;
     private final PasswordEncoder passwordEncoder;
     private final PasswordResetService passwordResetService;
+    private final LoginRateLimitService loginRateLimitService;
 
     @GetMapping("/auth/csrf")
     public AuthDTO.CsrfTokenResponse csrfToken(CsrfToken csrfToken) {
@@ -67,6 +69,9 @@ public class AuthController {
     public AuthDTO.SessionResponse login(@Valid @RequestBody AuthDTO.LoginRequest request,
                                          HttpServletRequest servletRequest,
                                          HttpServletResponse servletResponse) {
+        String ip = servletRequest.getRemoteAddr();
+        loginRateLimitService.ensureAllowed(ip, request.email());
+
         HttpSession oldSession = servletRequest.getSession(false);
         if (oldSession != null) {
             oldSession.invalidate();
@@ -77,8 +82,10 @@ public class AuthController {
             authentication = authenticationManager.authenticate(
                     UsernamePasswordAuthenticationToken.unauthenticated(request.email(), request.password()));
         } catch (AuthenticationException exception) {
+            loginRateLimitService.recordFailure(ip, request.email());
             throw new ResponseStatusException(UNAUTHORIZED, "Correo o contraseña incorrectos");
         }
+        loginRateLimitService.recordSuccess(ip, request.email());
 
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(authentication);

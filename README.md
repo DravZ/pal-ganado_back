@@ -116,6 +116,8 @@ como `${VARIABLE:valor}` pueden sobreescribirse con variables de entorno.
 | `app.cors.allowed-origins` | Vercel + `localhost:5173` + `localhost:4173` | `CORS_ALLOWED_ORIGINS` | Orígenes permitidos (separados por coma) |
 | `app.frontend.base-url` | `http://localhost:5173` | `FRONTEND_BASE_URL` | Origen del front, usado en enlaces de correo |
 | `app.password-reset.token-ttl-minutes` | `60` | `PASSWORD_RESET_TTL_MINUTES` | Vigencia del token de recuperación |
+| `app.security.login.max-attempts` | `5` | `LOGIN_MAX_ATTEMPTS` | Intentos fallidos de login permitidos por IP y por cuenta antes de responder 429 |
+| `app.security.login.window-minutes` | `15` | `LOGIN_WINDOW_MINUTES` | Ventana en minutos para contar esos intentos |
 
 Ejemplo de sobreescritura:
 
@@ -310,6 +312,7 @@ back/
 |---|---|---|
 | `Connection refused` al arrancar | PostgreSQL no está corriendo o cambiaron las credenciales | Verificar servicio y `SPRING_DATASOURCE_*` |
 | `401 Unauthorized` en escrituras | Falta sesión o token CSRF | Hacer `POST /auth/session`, luego `GET /auth/csrf` y enviar `X-XSRF-TOKEN` |
+| `429 Too Many Requests` en login | Se superaron los 5 intentos fallidos en 15 min desde la misma IP o cuenta | Esperar la ventana o ajustar `LOGIN_MAX_ATTEMPTS` / `LOGIN_WINDOW_MINUTES` |
 | El frontend en otro dominio no conecta | Origen no permitido en CORS | Añadirlo a `CORS_ALLOWED_ORIGINS` (y mantener `Secure; SameSite=None`) |
 | Columnas antiguas después de cambiar el modelo | `ddl-auto=update` no elimina columnas | Recrear la base de datos desde cero |
 | No llega el correo de recuperación | El notificador por defecto solo escribe en logs | Buscar el token en la consola (`LoggingPasswordResetNotifier`); integrar un proveedor SMTP para producción |

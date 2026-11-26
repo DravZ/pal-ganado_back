@@ -121,6 +121,9 @@ public class SecurityConfiguration {
                         .authenticated()
                         .requestMatchers(
                                 "/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                        // El despacho a /error ocurre después de una excepción en una ruta pública;
+                        // si se exigiera sesión aquí, el usuario anónimo recibiría un 401 sin cuerpo.
+                        .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated())
                 .addFilterAfter(idempotencyFilter, AuthorizationFilter.class)
                 .exceptionHandling(exceptions -> exceptions
