@@ -47,6 +47,7 @@ public class MedicationDTO {
     @Builder
     public static class Response {
         private UUID id;
+        private UUID organizationId;
         private String name;
         private String activeIngredient;
         private String category;

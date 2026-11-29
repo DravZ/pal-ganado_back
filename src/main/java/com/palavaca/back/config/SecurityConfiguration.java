@@ -42,6 +42,15 @@ public class SecurityConfiguration {
     @Value("${app.cors.allowed-origins}")
     private String allowedOrigins;
 
+    @Value("${app.cors.allowed-origin-patterns:}")
+    private String allowedOriginPatterns;
+
+    @Value("${app.csrf.cookie.secure:true}")
+    private boolean csrfCookieSecure;
+
+    @Value("${app.csrf.cookie.same-site:None}")
+    private String csrfCookieSameSite;
+
     @Bean
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
@@ -83,6 +92,12 @@ public class SecurityConfiguration {
                 .map(String::trim)
                 .filter(origin -> !origin.isEmpty())
                 .toList());
+        // En desarrollo se permiten patrones como http://*:5173 para llegar desde cualquier IP de red.
+        List<String> patterns = Arrays.stream(allowedOriginPatterns.split(","))
+                .map(String::trim)
+                .filter(pattern -> !pattern.isEmpty())
+                .toList();
+        if (!patterns.isEmpty()) configuration.setAllowedOriginPatterns(patterns);
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of(
                 "Content-Type", "Accept", "X-XSRF-TOKEN", "Idempotency-Key"));
@@ -121,6 +136,9 @@ public class SecurityConfiguration {
                         .authenticated()
                         .requestMatchers(
                                 "/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                        // El despacho a /error ocurre después de una excepción en una ruta pública;
+                        // si se exigiera sesión aquí, el usuario anónimo recibiría un 401 sin cuerpo.
+                        .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated())
                 .addFilterAfter(idempotencyFilter, AuthorizationFilter.class)
                 .exceptionHandling(exceptions -> exceptions
@@ -136,9 +154,9 @@ public class SecurityConfiguration {
     private CookieCsrfTokenRepository csrfTokenRepository() {
         CookieCsrfTokenRepository repository = new CookieCsrfTokenRepository();
         repository.setCookieCustomizer(cookie -> cookie
-                .secure(true)
+                .secure(csrfCookieSecure)
                 .httpOnly(true)
-                .sameSite("None")
+                .sameSite(csrfCookieSameSite)
                 .path("/"));
         return repository;
     }

@@ -12,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.UUID;
@@ -43,8 +44,9 @@ public class OrganizationController {
 
     @PostMapping
     @Operation(summary = "Crear una nueva organización")
-    public ResponseEntity<OrganizationDTO.Response> create(@Valid @RequestBody OrganizationDTO.CreateRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(organizationService.create(request));
+    public ResponseEntity<Void> create() {
+        throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                "Las organizaciones se crean solo durante el registro inicial.");
     }
 
     @RequestMapping(path = "/{id}", method = {RequestMethod.PUT, RequestMethod.PATCH})

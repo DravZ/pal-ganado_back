@@ -51,7 +51,7 @@ public class SyncResourceCatalog {
             new Resource("alerts", Alert.class, "farm.organization.id", "farm.id", false),
             new Resource("customers", Customer.class, "organization.id", null, false),
             new Resource("suppliers", Supplier.class, "organization.id", null, false),
-            new Resource("medications", Medication.class, null, null, false),
+            new Resource("medications", Medication.class, "organization.id", null, false),
             new Resource("purchase_records", PurchaseRecord.class, "organization.id", "farm.id", false),
             new Resource("purchase_lines", PurchaseLine.class, "purchase.organization.id", "purchase.farm.id", false),
             new Resource("sales_records", SalesRecord.class, "organization.id", "farm.id", false),

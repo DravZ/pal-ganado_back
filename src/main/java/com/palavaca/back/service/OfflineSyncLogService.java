@@ -39,6 +39,13 @@ public class OfflineSyncLogService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<OfflineSyncLogDTO.Response> findPendingByOrganizationId(UUID organizationId) {
+        return offlineSyncLogRepository.findByUser_Organization_IdAndSyncStatus(organizationId, "PENDING").stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
+
     @Transactional
     public OfflineSyncLogDTO.Response create(OfflineSyncLogDTO.CreateRequest request) {
         User user = request.getUserId() == null ? null : userRepository.findById(request.getUserId())
